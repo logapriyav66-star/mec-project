@@ -1,5 +1,6 @@
 # Save as: collegebot.py
-# Run with: streamlit run collegebot.py
+# Run locally with: streamlit run collegebot.py
+# Deploy on Streamlit Community Cloud: set GROQ_API_KEY in the app's Secrets
 
 import os
 import streamlit as st
@@ -15,8 +16,19 @@ st.set_page_config(
     layout="centered"
 )
 
-# Initialize Groq client
-client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+# ---- Get API key: works for local .env AND Streamlit Cloud secrets ----
+api_key = os.getenv("GROQ_API_KEY") or st.secrets.get("GROQ_API_KEY", None)
+
+if not api_key:
+    st.error(
+        "⚠️ GROQ_API_KEY not found.\n\n"
+        "- Running locally? Add it to a `.env` file.\n"
+        "- Deployed on Streamlit Cloud? Add it in **App settings → Secrets** as:\n\n"
+        "```\nGROQ_API_KEY = \"your_key_here\"\n```"
+    )
+    st.stop()
+
+client = Groq(api_key=api_key)
 
 # System prompt
 SYSTEM_PROMPT = """
@@ -75,14 +87,17 @@ if prompt := st.chat_input("Ask about courses, admissions, or placements..."):
     # Assistant response
     with st.chat_message("assistant"):
         with st.spinner("Thinking..."):
-            response = client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
-                messages=api_messages,
-                temperature=0.5,
-                max_tokens=500,
-            )
+            try:
+                response = client.chat.completions.create(
+                    model="llama-3.3-70b-versatile",
+                    messages=api_messages,
+                    temperature=0.5,
+                    max_tokens=500,
+                )
+                reply = response.choices[0].message.content
+            except Exception as e:
+                reply = f"⚠️ Sorry, I ran into an error: {e}"
 
-            reply = response.choices[0].message.content
             st.write(reply)
 
     st.session_state.messages.append(
