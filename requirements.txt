@@ -1,7 +1,7 @@
 streamlit
-python-dotenv
+groq
 langchain
 langchain-community
-pymongo
 pypdf
-google-generativeai
+sentence-transformers
+python-dotenv
